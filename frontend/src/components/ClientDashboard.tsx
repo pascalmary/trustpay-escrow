@@ -75,6 +75,7 @@ import { MilestoneCertificateButton } from '@/components/MilestoneCertificateBut
 import { TooltipHelper } from '@/components/TooltipHelper';
 import { Address, nativeToScVal, xdr } from '@stellar/stellar-sdk';
 import { SorobanResourceInspectorModal } from '@/components/SorobanResourceInspectorModal';
+import { useSorobanPreflightInspector } from '@/hooks/useSorobanPreflightInspector';
 
 export interface ClientDashboardProps {
   defaultTab?: ClientDashboardTab;
@@ -333,49 +334,9 @@ export function ClientDashboard({ defaultTab = 'projects' }: ClientDashboardProp
     }
   };
 
-  // Soroban Resource Inspector — pre-flight simulation state
-  const [inspectorTransaction, setInspectorTransaction] = useState<{
-    contractAddress: string;
-    functionName: string;
-    args: xdr.ScVal[];
-    description: string;
-  } | null>(null);
-  const [inspectorResolve, setInspectorResolve] = useState<
-    ((fp: SorobanResourceFootprint | null) => void) | null
-  >(null);
-
-  /**
-   * Opens the Soroban Resource Inspector modal and waits for the user to
-   * proceed or cancel. Returns the footprint when the user clicks "Proceed
-   * to Signing", or null if they close the modal.
-   */
-  const runPreflightInspection = (tx: {
-    contractAddress: string;
-    functionName: string;
-    args: xdr.ScVal[];
-    description: string;
-  }): Promise<SorobanResourceFootprint | null> => {
-    return new Promise((resolve) => {
-      setInspectorTransaction(tx);
-      setInspectorResolve(() => resolve);
-    });
-  };
-
-  const handleInspectorClose = () => {
-    setInspectorTransaction(null);
-    if (inspectorResolve) {
-      inspectorResolve(null);
-      setInspectorResolve(null);
-    }
-  };
-
-  const handleInspectorProceed = (fp: SorobanResourceFootprint) => {
-    setInspectorTransaction(null);
-    if (inspectorResolve) {
-      inspectorResolve(fp);
-      setInspectorResolve(null);
-    }
-  };
+  // Soroban Resource Inspector — shared pre-flight simulation state
+  const { inspectorTransaction, runPreflightInspection, handleInspectorClose, handleInspectorProceed } =
+    useSorobanPreflightInspector();
 
   const { isOnline, persistDraft, loadDraft, removeDraft, queueSubmission } = useOfflineSync({
     draftKey: 'client-dashboard-project-draft',
