@@ -33,6 +33,7 @@ import { authFetch } from '@/lib/api';
 import { CryptoId } from '@/components/ui/CryptoId';
 
 import { useEscapeKey } from '@/hooks/useEscapeKey';
+import { useProjectRealtimeSync, applyOnchainPatch } from '@/hooks/useProjectRealtimeSync';
 import { useA11yAnnouncer } from '@/components/A11yLiveAnnouncer';
 import { MilestoneCertificateButton } from '@/components/MilestoneCertificateButton';
 import { SUPPORTED_TOKENS } from '@/config/tokens';
@@ -235,6 +236,11 @@ export default function ProjectDetailsPage() {
     if (!projectId) return;
     fetchProject();
   }, [projectId]);
+
+  // Patch live on-chain updates into state in place (no skeleton flicker / full refetch)
+  useProjectRealtimeSync(projectId, (payload) => {
+    setProject((prev) => (prev ? applyOnchainPatch(prev, payload) : prev));
+  });
 
   // Prompt for review when project is completed (#312)
   useEffect(() => {
